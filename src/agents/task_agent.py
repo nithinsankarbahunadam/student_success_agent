@@ -6,7 +6,6 @@ but can use ADK for prioritization if needed. All LLM calls go through ADK.
 """
 
 from typing import Optional, Dict, Any, List
-import logging
 from datetime import datetime
 
 from ..tools.task_tool import TaskTool
@@ -36,7 +35,7 @@ class TaskAgent:
         tracer: Optional[Tracer] = None,
         metrics: Optional[Metrics] = None,
         use_llm_for_prioritization: bool = False,
-    ):
+    ) -> None:
         """
         Initialize the TaskAgent.
         
@@ -108,8 +107,9 @@ class TaskAgent:
             self.metrics.record_task_created(session_id or student_id)
         
         # Record tool call
+        # Note: tracer needs trace_id, which should be passed from coordinator
+        # TODO: Pass trace_id from coordinator to enable full tracing
         if self.tracer:
-            # Note: tracer needs trace_id, which should be passed from coordinator
             pass
         
         # Convert to Task model

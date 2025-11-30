@@ -24,7 +24,7 @@ class WellnessTool:
     - Recommending schedule adjustments
     """
     
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the WellnessTool."""
         logger.info("WellnessTool initialized")
     
@@ -104,7 +104,8 @@ class WellnessTool:
             return suggested_breaks
         
         # Simple logic: suggest breaks every study_hours_before_break hours
-        # This is a placeholder - actual implementation would analyze time block sequences
+        # TODO: Implement actual break suggestion logic that analyzes time block sequences
+        # and identifies optimal break periods based on study intensity
         
         return suggested_breaks
     

@@ -6,9 +6,10 @@ older messages while preserving important information.
 """
 
 from typing import Dict, Any, List, Optional
-import logging
 
-logger = logging.getLogger(__name__)
+from ..observability.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class ContextCompaction:
@@ -26,7 +27,7 @@ class ContextCompaction:
         max_tokens: int = 8000,
         compaction_threshold: int = 6000,
         keep_recent_messages: int = 10,
-    ):
+    ) -> None:
         """
         Initialize the ContextCompaction.
         
@@ -131,7 +132,8 @@ class ContextCompaction:
         Returns:
             Summary string
         """
-        # TODO: Use ADK agent to create intelligent summary
+        # TODO: Use ADK agent to create intelligent summary that preserves
+        # important context, decisions, and constraints
         # For now, create a simple text summary
         
         user_messages = [m for m in messages if m.get("role") == "user"]

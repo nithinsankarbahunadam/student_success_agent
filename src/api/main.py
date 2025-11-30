@@ -8,11 +8,10 @@ Provides REST endpoints for:
     - Metrics retrieval
 """
 
-from fastapi import FastAPI, HTTPException
+from typing import Dict
+
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import Optional, Dict, Any, List
-import logging
 
 from ..observability import setup_logger, get_logger
 from .routes import router
@@ -29,6 +28,7 @@ app = FastAPI(
 )
 
 # Add CORS middleware
+# TODO: In production, replace "*" with specific allowed origins for security
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # In production, specify allowed origins
@@ -41,8 +41,13 @@ app.add_middleware(
 app.include_router(router, prefix="/api/v1")
 
 @app.get("/")
-async def root():
-    """Root endpoint."""
+async def root() -> Dict[str, str]:
+    """
+    Root endpoint providing API information.
+    
+    Returns:
+        Dictionary with service name, version, and status
+    """
     return {
         "service": "Student Success CoPilot API",
         "version": "0.1.0",
@@ -50,7 +55,12 @@ async def root():
     }
 
 @app.get("/health")
-async def health():
-    """Health check endpoint."""
+async def health() -> Dict[str, str]:
+    """
+    Health check endpoint for monitoring and load balancers.
+    
+    Returns:
+        Dictionary with health status
+    """
     return {"status": "healthy"}
 

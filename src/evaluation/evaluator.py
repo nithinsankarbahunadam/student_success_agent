@@ -5,10 +5,9 @@ Supports both rule-based evaluation and LM-as-judge evaluation using ADK.
 All LLM calls go through ADK.
 """
 
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Callable, Awaitable
 from pathlib import Path
 import json
-import logging
 
 from .scenarios import Scenario, load_scenarios
 from ..adk_client import get_adk_client
@@ -31,7 +30,7 @@ class Evaluator:
         self,
         use_lm_judge: bool = False,
         model: Optional[str] = None,
-    ):
+    ) -> None:
         """
         Initialize the Evaluator.
         
@@ -53,7 +52,7 @@ class Evaluator:
     async def evaluate_scenario(
         self,
         scenario: Scenario,
-        system_runner: Any,  # Function/class that runs the system
+        system_runner: Callable[[Dict[str, Any]], Awaitable[Dict[str, Any]]],
     ) -> EvaluationResult:
         """
         Evaluate a single scenario.
@@ -304,7 +303,7 @@ class Evaluator:
     async def evaluate_all(
         self,
         scenarios: Optional[List[Scenario]] = None,
-        system_runner: Any = None,
+        system_runner: Optional[Callable[[Dict[str, Any]], Awaitable[Dict[str, Any]]]] = None,
         output_path: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
@@ -401,7 +400,9 @@ class Evaluator:
         return summary
 
 
-async def create_system_runner(coordinator):
+async def create_system_runner(
+    coordinator: Any,
+) -> Callable[[Dict[str, Any]], Awaitable[Dict[str, Any]]]:
     """
     Create a system runner function for evaluation.
     

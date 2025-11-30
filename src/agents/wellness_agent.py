@@ -7,7 +7,6 @@ All LLM calls go through ADK.
 """
 
 from typing import Optional, Dict, Any, List
-import logging
 import json
 
 from ..adk_client import get_adk_client
@@ -39,7 +38,7 @@ class WellnessAgent:
         wellness_tool: Optional[WellnessTool] = None,
         tracer: Optional[Tracer] = None,
         metrics: Optional[Metrics] = None,
-    ):
+    ) -> None:
         """
         Initialize the WellnessAgent.
         
@@ -223,7 +222,24 @@ class WellnessAgent:
         constraints: Constraints,
         workload_metrics: Dict[str, Any],
     ) -> str:
-        """Build the wellness analysis prompt for ADK agent."""
+        """
+        Build the wellness analysis prompt for ADK agent.
+        
+        Constructs a comprehensive prompt for wellness analysis including:
+        - Weekly plan details (hours, tasks, deadlines)
+        - Student constraints
+        - Calculated workload metrics
+        - Task breakdown
+        
+        Args:
+            student_id: Student identifier
+            plan: Weekly study plan to analyze
+            constraints: Student constraints and preferences
+            workload_metrics: Pre-calculated workload metrics from WellnessTool
+            
+        Returns:
+            Formatted prompt string for ADK wellness agent
+        """
         prompt_parts = [
             "Analyze this weekly study plan for wellness and workload balance:",
             "",
@@ -278,7 +294,19 @@ class WellnessAgent:
         response_text: str,
         workload_metrics: Dict[str, Any],
     ) -> Dict[str, Any]:
-        """Parse LLM response into wellness analysis."""
+        """
+        Parse LLM response into wellness analysis.
+        
+        Extracts JSON from markdown code blocks and validates structure.
+        Falls back to text extraction if JSON parsing fails.
+        
+        Args:
+            response_text: Raw response text from ADK agent
+            workload_metrics: Pre-calculated workload metrics (unused but kept for consistency)
+            
+        Returns:
+            Dictionary with recommendations, explanation, and optional adjusted_plan
+        """
         try:
             # Extract JSON from response
             if "```json" in response_text:
@@ -308,7 +336,20 @@ class WellnessAgent:
         constraints: Constraints,
         workload_metrics: Dict[str, Any],
     ) -> Dict[str, Any]:
-        """Create fallback analysis if LLM fails."""
+        """
+        Create fallback analysis if LLM fails.
+        
+        Generates basic recommendations based on workload metrics.
+        Used when ADK agent call fails or returns invalid response.
+        
+        Args:
+            plan: Weekly study plan
+            constraints: Student constraints
+            workload_metrics: Calculated workload metrics
+            
+        Returns:
+            Dictionary with basic recommendations and explanation
+        """
         recommendations = []
         
         if workload_metrics["is_overloaded"]:

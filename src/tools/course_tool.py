@@ -23,7 +23,7 @@ class CourseTool:
     - Querying course data
     """
     
-    def __init__(self, storage_path: Optional[str] = None):
+    def __init__(self, storage_path: Optional[str] = None) -> None:
         """
         Initialize the CourseTool.
         

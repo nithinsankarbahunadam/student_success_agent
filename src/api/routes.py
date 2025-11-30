@@ -2,10 +2,11 @@
 FastAPI routes for Student Success CoPilot API.
 """
 
-from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any
 import time
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 
 from ..models import WeeklyGoals, Constraints, WeeklyPlan
 from ..system import create_system
@@ -17,8 +18,13 @@ logger = get_logger(__name__)
 # Create system instance (singleton pattern)
 _system = None
 
-def get_system():
-    """Get or create the system instance."""
+def get_system() -> Any:
+    """
+    Get or create the system instance (singleton pattern).
+    
+    Returns:
+        CoordinatorAgent instance (system singleton)
+    """
     global _system
     if _system is None:
         _system = create_system()
@@ -206,8 +212,13 @@ async def get_tasks(
 
 
 @router.get("/metrics")
-async def get_metrics():
-    """Get observability metrics."""
+async def get_metrics() -> Dict[str, Any]:
+    """
+    Get observability metrics from the system.
+    
+    Returns:
+        Dictionary with metrics summary or error message if metrics not enabled
+    """
     request_id = f"req_{int(time.time() * 1000)}"
     
     logger.debug("Get metrics request received", request_id=request_id)

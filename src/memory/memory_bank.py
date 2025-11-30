@@ -26,7 +26,7 @@ class MemoryBank:
     - Student preferences and patterns
     """
     
-    def __init__(self, storage_dir: Optional[str] = None):
+    def __init__(self, storage_dir: Optional[str] = None) -> None:
         """
         Initialize the MemoryBank.
         
@@ -141,7 +141,8 @@ class MemoryBank:
         }
         history["summaries"].append(summary_entry)
         
-        # Keep only last 20 summaries
+        # Keep only last 20 summaries to prevent unbounded growth
+        # TODO: Consider more sophisticated retention policy based on recency and importance
         history["summaries"] = history["summaries"][-20:]
         
         try:

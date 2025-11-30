@@ -8,7 +8,6 @@ Includes simple heuristic schedule generation.
 
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timedelta
-import logging
 
 from ..observability.logger import get_logger
 from ..models import TimeBlock, Constraints, Task
@@ -27,7 +26,7 @@ class CalendarTool:
     - Generating simple heuristic schedules
     """
     
-    def __init__(self, storage_path: Optional[str] = None):
+    def __init__(self, storage_path: Optional[str] = None) -> None:
         """
         Initialize the CalendarTool.
         
@@ -139,9 +138,10 @@ class CalendarTool:
         )
         
         # Distribute tasks across weekdays (excluding rest days)
+        # If all days are rest days, default to weekdays only
         available_days = [i for i, day in enumerate(day_names) if day not in rest_days]
         if not available_days:
-            available_days = list(range(5))  # Default to weekdays
+            available_days = list(range(5))  # Default to weekdays (Mon-Fri)
         
         hours_per_day = constraints.available_hours_per_week / len(available_days)
         if constraints.max_hours_per_day:

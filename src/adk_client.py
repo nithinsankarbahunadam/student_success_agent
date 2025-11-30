@@ -6,14 +6,18 @@ for use throughout the system. All LLM calls MUST go through ADK.
 """
 
 import os
-from typing import Optional, Any, List
-import logging
+from typing import Optional, Any, List, TYPE_CHECKING
 from dotenv import load_dotenv
+
+if TYPE_CHECKING:
+    from google.genai import Client as ADKClient
 
 # Load environment variables
 load_dotenv()
 
-logger = logging.getLogger(__name__)
+from .observability.logger import get_logger
+
+logger = get_logger(__name__)
 
 # ADK imports - using latest stable ADK-Python API
 try:
@@ -46,7 +50,7 @@ class ADKLLMAgent:
         system_prompt: Optional[str] = None,
         tools: Optional[List[Any]] = None,
         temperature: Optional[float] = None,
-    ):
+    ) -> None:
         """
         Initialize the ADK LLM agent wrapper.
         
@@ -75,8 +79,9 @@ class ADKLLMAgent:
         """
         import asyncio
         
-        # TODO: Confirm ADK API shape here against official docs.
+        # TODO: Confirm ADK API shape here against official docs
         # Using ADK client's generate_content method with proper configuration
+        # This wraps ADK calls to ensure all LLM interactions go through ADK
         config = {
             "temperature": self.temperature,
         }
@@ -129,7 +134,7 @@ class ADKClient:
     This class ensures all LLM calls go through Google ADK, not direct API calls.
     """
     
-    def __init__(self, api_key: Optional[str] = None):
+    def __init__(self, api_key: Optional[str] = None) -> None:
         """
         Initialize the ADK client.
         
@@ -150,6 +155,7 @@ class ADKClient:
             )
         
         # Initialize ADK client
+        # All LLM calls must go through this client to ensure ADK compliance
         self.client = Client(api_key=self.api_key)
         self.default_model = os.getenv("AGENT_MODEL", "gemini-1.5-pro")
         

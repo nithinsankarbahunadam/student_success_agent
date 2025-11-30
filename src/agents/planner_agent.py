@@ -5,10 +5,12 @@ The PlannerAgent takes student courses, deadlines, and constraints, then
 generates a structured weekly study plan with time blocking. All LLM calls go through ADK.
 """
 
-from typing import Optional, Dict, Any, List
-import logging
+from typing import Optional, Dict, Any, List, TYPE_CHECKING
 import json
 from datetime import datetime, timedelta
+
+if TYPE_CHECKING:
+    from ..tools.calendar_tool import CalendarTool
 
 from ..adk_client import get_adk_client
 from ..memory.memory_bank import MemoryBank
@@ -37,10 +39,10 @@ class PlannerAgent:
         self,
         memory_bank: Optional[MemoryBank] = None,
         session_manager: Optional[SessionManager] = None,
-        calendar_tool: Optional[Any] = None,
+        calendar_tool: Optional["CalendarTool"] = None,
         tracer: Optional[Tracer] = None,
         metrics: Optional[Metrics] = None,
-    ):
+    ) -> None:
         """
         Initialize the PlannerAgent.
         
@@ -134,8 +136,8 @@ class PlannerAgent:
             historical_summaries=historical_summaries,
         )
         
-        # Call ADK agent
-        # Note: Adjust based on actual ADK-Python API
+        # Call ADK agent to generate weekly plan
+        # ADK agent uses the planning prompt to create structured plan with tasks and time blocks
         llm_start = time.time()
         try:
             response = await self.llm_agent.generate_content_async(prompt)
@@ -259,7 +261,25 @@ class PlannerAgent:
         constraints: Constraints,
         historical_summaries: List[Dict[str, Any]],
     ) -> str:
-        """Build the planning prompt for ADK agent."""
+        """
+        Build the planning prompt for ADK agent.
+        
+        Constructs a comprehensive prompt including:
+        - Student profile and historical context
+        - Weekly goals (courses and deadlines)
+        - Constraints (available hours, rest days, etc.)
+        - Requirements for plan structure
+        
+        Args:
+            student_id: Student identifier
+            student_profile: Optional student profile from memory
+            weekly_goals: Weekly goals with courses and deadlines
+            constraints: Student constraints and preferences
+            historical_summaries: Recent weekly summaries for context
+            
+        Returns:
+            Formatted prompt string for ADK agent
+        """
         prompt_parts = [
             "Generate a weekly study plan based on the following information:",
             "",
@@ -307,7 +327,18 @@ class PlannerAgent:
         return "\n".join(prompt_parts)
     
     def _parse_llm_response(self, response_text: str) -> Dict[str, Any]:
-        """Parse LLM response into structured plan data."""
+        """
+        Parse LLM response into structured plan data.
+        
+        Handles JSON extraction from markdown code blocks and validates structure.
+        
+        Args:
+            response_text: Raw response text from ADK agent
+            
+        Returns:
+            Dictionary with time_blocks, tasks, and total_hours
+            Returns empty structure if parsing fails
+        """
         try:
             # Try to extract JSON from response
             # Handle cases where response may have markdown code blocks
@@ -336,7 +367,19 @@ class PlannerAgent:
         weekly_goals: WeeklyGoals,
         constraints: Constraints,
     ) -> Dict[str, Any]:
-        """Create a basic fallback plan if LLM fails."""
+        """
+        Create a basic fallback plan if LLM fails.
+        
+        Generates a simple plan from deadlines with default estimates.
+        Used when ADK agent call fails or returns invalid response.
+        
+        Args:
+            weekly_goals: Weekly goals with deadlines
+            constraints: Student constraints
+            
+        Returns:
+            Dictionary with tasks and total_hours (no time blocks)
+        """
         tasks = []
         total_hours = 0.0
         

@@ -33,7 +33,7 @@ class SessionManager:
         self,
         storage_dir: Optional[str] = None,
         expiry_hours: int = 168,  # 1 week default
-    ):
+    ) -> None:
         """
         Initialize the SessionManager.
         
@@ -249,7 +249,15 @@ class SessionManager:
             return False
     
     def _is_session_expired(self, session: Dict[str, Any]) -> bool:
-        """Check if a session has expired."""
+        """
+        Check if a session has expired based on last update time.
+        
+        Args:
+            session: Session dictionary with updated_at or created_at timestamp
+            
+        Returns:
+            True if session has expired, False otherwise
+        """
         updated_at = datetime.fromisoformat(session.get("updated_at", session.get("created_at")))
         expiry_time = updated_at + timedelta(hours=self.expiry_hours)
         return datetime.now() > expiry_time

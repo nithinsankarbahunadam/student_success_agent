@@ -9,7 +9,6 @@ from typing import Dict, Any, List, Optional
 from datetime import datetime
 from pathlib import Path
 import json
-import logging
 
 from ..observability.logger import get_logger
 
@@ -25,7 +24,7 @@ class TaskTool:
     Persists data to JSON file for durability.
     """
     
-    def __init__(self, storage_path: Optional[str] = None):
+    def __init__(self, storage_path: Optional[str] = None) -> None:
         """
         Initialize the TaskTool.
         
@@ -217,6 +216,7 @@ class TaskTool:
             filtered_tasks = [t for t in filtered_tasks if t.get("session_id") == session_id]
         elif student_id:
             # Filter by student_id pattern in session_id
+            # Session IDs follow format: {student_id}_{term}_{week_number}
             filtered_tasks = [
                 t for t in filtered_tasks
                 if t.get("session_id", "").startswith(f"{student_id}_")

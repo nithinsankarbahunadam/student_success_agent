@@ -8,7 +8,6 @@ the quality and correctness of the multi-agent system.
 from typing import Dict, Any, List, Optional
 from pathlib import Path
 import json
-import logging
 
 from ..observability.logger import get_logger
 
@@ -26,7 +25,7 @@ class Scenario:
         input_data: Dict[str, Any],
         expected_properties: Dict[str, Any],
         scenario_type: str,
-    ):
+    ) -> None:
         """
         Initialize a scenario.
         

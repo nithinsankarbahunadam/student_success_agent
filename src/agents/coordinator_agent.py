@@ -5,11 +5,15 @@ The CoordinatorAgent analyzes user input and routes missions to the appropriate
 specialized agent (Planner, Task, or Wellness). All LLM calls go through ADK.
 """
 
-from typing import Optional, Dict, Any
-import logging
+from typing import Optional, Dict, Any, TYPE_CHECKING
 import json
 import time
 from datetime import datetime
+
+if TYPE_CHECKING:
+    from ..agents.planner_agent import PlannerAgent
+    from ..agents.task_agent import TaskAgent
+    from ..agents.wellness_agent import WellnessAgent
 
 from ..adk_client import get_adk_client
 from ..memory.session_manager import SessionManager
@@ -35,14 +39,14 @@ class CoordinatorAgent:
     
     def __init__(
         self,
-        planner_agent: Optional[Any] = None,
-        task_agent: Optional[Any] = None,
-        wellness_agent: Optional[Any] = None,
+        planner_agent: Optional["PlannerAgent"] = None,
+        task_agent: Optional["TaskAgent"] = None,
+        wellness_agent: Optional["WellnessAgent"] = None,
         session_manager: Optional[SessionManager] = None,
         memory_bank: Optional[MemoryBank] = None,
         tracer: Optional[Tracer] = None,
         metrics: Optional[Metrics] = None,
-    ):
+    ) -> None:
         """
         Initialize the CoordinatorAgent.
         
@@ -222,7 +226,24 @@ class CoordinatorAgent:
         session_id: str,
         trace_id: str,
     ) -> Dict[str, Any]:
-        """Handle plan_week mission."""
+        """
+        Handle plan_week mission by delegating to PlannerAgent.
+        
+        Args:
+            student_id: Student identifier
+            payload: Mission payload containing goals and constraints
+            session_id: Current session identifier
+            trace_id: Trace identifier for observability
+            
+        Returns:
+            Dictionary with plan, tasks, and wellness results
+            
+        Side Effects:
+            - Creates tasks via TaskAgent
+            - Performs wellness check via WellnessAgent
+            - Saves weekly summary to memory bank
+            - Updates session with response message
+        """
         if not self.planner_agent:
             raise ValueError("PlannerAgent not configured")
         
@@ -308,7 +329,18 @@ class CoordinatorAgent:
         session_id: str,
         trace_id: str,
     ) -> Dict[str, Any]:
-        """Handle get_tasks mission."""
+        """
+        Handle get_tasks mission by delegating to TaskAgent.
+        
+        Args:
+            student_id: Student identifier
+            payload: Mission payload containing filters
+            session_id: Current session identifier
+            trace_id: Trace identifier for observability
+            
+        Returns:
+            Dictionary with list of tasks matching filters
+        """
         if not self.task_agent:
             raise ValueError("TaskAgent not configured")
         
@@ -344,7 +376,18 @@ class CoordinatorAgent:
         session_id: str,
         trace_id: str,
     ) -> Dict[str, Any]:
-        """Handle adjust_plan mission."""
+        """
+        Handle adjust_plan mission by delegating to WellnessAgent.
+        
+        Args:
+            student_id: Student identifier
+            payload: Mission payload containing plan and constraints
+            session_id: Current session identifier
+            trace_id: Trace identifier for observability
+            
+        Returns:
+            Dictionary with wellness review results and adjusted plan
+        """
         if not self.wellness_agent:
             raise ValueError("WellnessAgent not configured")
         
@@ -376,7 +419,18 @@ class CoordinatorAgent:
         session_id: str,
         trace_id: str,
     ) -> Dict[str, Any]:
-        """Handle create_task mission."""
+        """
+        Handle create_task mission by delegating to TaskAgent.
+        
+        Args:
+            student_id: Student identifier
+            payload: Mission payload containing task details
+            session_id: Current session identifier
+            trace_id: Trace identifier for observability
+            
+        Returns:
+            Dictionary with created task details
+        """
         if not self.task_agent:
             raise ValueError("TaskAgent not configured")
         
@@ -404,7 +458,18 @@ class CoordinatorAgent:
         session_id: str,
         trace_id: str,
     ) -> Dict[str, Any]:
-        """Handle wellness_check mission."""
+        """
+        Handle wellness_check mission by delegating to WellnessAgent.
+        
+        Args:
+            student_id: Student identifier
+            payload: Mission payload containing plan and constraints
+            session_id: Current session identifier
+            trace_id: Trace identifier for observability
+            
+        Returns:
+            Dictionary with wellness analysis results
+        """
         if not self.wellness_agent:
             raise ValueError("WellnessAgent not configured")
         
@@ -452,8 +517,8 @@ Determine which agent should handle this request:
 
 Respond with JSON: {{"agent": "agent_name", "reasoning": "explanation"}}"""
         
-        # Call ADK agent
-        # Note: Adjust based on actual ADK-Python API
+        # Call ADK agent for intent routing
+        # Note: ADK agent interprets user intent and routes to appropriate handler
         response = await self.llm_agent.generate_content_async(prompt)
         
         # Parse response
