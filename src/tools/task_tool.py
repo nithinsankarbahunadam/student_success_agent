@@ -46,7 +46,12 @@ class TaskTool:
                     self.tasks = json.load(f)
                 logger.info(f"Loaded {len(self.tasks)} tasks from storage")
             except Exception as e:
-                logger.warning(f"Failed to load tasks: {e}")
+                logger.error(
+                    "Failed to load tasks",
+                    error=str(e),
+                    storage_path=str(self.storage_path),
+                    exc_info=True,
+                )
                 self.tasks = {}
     
     def _save_tasks(self) -> None:
@@ -55,7 +60,13 @@ class TaskTool:
             with open(self.storage_path, "w") as f:
                 json.dump(self.tasks, f, indent=2)
         except Exception as e:
-            logger.error(f"Failed to save tasks: {e}")
+            logger.error(
+                "Failed to save tasks",
+                error=str(e),
+                storage_path=str(self.storage_path),
+                tasks_count=len(self.tasks),
+                exc_info=True,
+            )
     
     def create_task(
         self,
@@ -96,7 +107,13 @@ class TaskTool:
         
         self.tasks[task_id] = task
         self._save_tasks()
-        logger.info(f"Task created: {task_id}")
+        logger.info(
+            "Task created",
+            task_id=task_id,
+            course=course,
+            priority=priority,
+            session_id=session_id,
+        )
         
         return task
     
@@ -148,7 +165,12 @@ class TaskTool:
         
         task["updated_at"] = datetime.now().isoformat()
         self._save_tasks()
-        logger.info(f"Task updated: {task_id}")
+        logger.info(
+            "Task updated",
+            task_id=task_id,
+            status=status,
+            priority=priority,
+        )
         
         return task
     
@@ -165,8 +187,9 @@ class TaskTool:
         if task_id in self.tasks:
             del self.tasks[task_id]
             self._save_tasks()
-            logger.info(f"Task deleted: {task_id}")
+            logger.info("Task deleted", task_id=task_id)
             return True
+        logger.warning("Task deletion failed - task not found", task_id=task_id)
         return False
     
     def list_tasks(

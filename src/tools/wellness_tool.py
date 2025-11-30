@@ -7,9 +7,10 @@ agents suggest wellness adjustments. It's ADK-compatible and MCP-friendly.
 
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timedelta
-import logging
 
-logger = logging.getLogger(__name__)
+from ..observability.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class WellnessTool:

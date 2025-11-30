@@ -12,9 +12,10 @@ from typing import Dict, Any, Optional, List
 from datetime import datetime, timedelta
 from pathlib import Path
 import json
-import logging
 
-logger = logging.getLogger(__name__)
+from ..observability.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class SessionManager:
@@ -82,7 +83,13 @@ class SessionManager:
         }
         
         self.sessions[session_id] = session
-        logger.info(f"Session created: {session_id}")
+        logger.info(
+            "Session created",
+            session_id=session_id,
+            student_id=student_id,
+            term=term,
+            week_number=week_number,
+        )
         
         return session_id
     
@@ -115,7 +122,13 @@ class SessionManager:
                 self.sessions[session_id] = session
                 return session
             except Exception as e:
-                logger.error(f"Error loading session: {e}")
+                logger.error(
+                    "Error loading session",
+                    session_id=session_id,
+                    error=str(e),
+                    session_path=str(session_path),
+                    exc_info=True,
+                )
         
         return None
     
@@ -140,7 +153,7 @@ class SessionManager:
         """
         session = self.get_session(session_id)
         if not session:
-            logger.warning(f"Session not found: {session_id}")
+            logger.warning("Session not found", session_id=session_id, role=role)
             return False
         
         message = {
@@ -226,7 +239,13 @@ class SessionManager:
                 json.dump(session, f, indent=2)
             return True
         except Exception as e:
-            logger.error(f"Error saving session: {e}")
+            logger.error(
+                "Error saving session",
+                session_id=session_id,
+                error=str(e),
+                session_path=str(session_path),
+                exc_info=True,
+            )
             return False
     
     def _is_session_expired(self, session: Dict[str, Any]) -> bool:

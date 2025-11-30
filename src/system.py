@@ -70,6 +70,8 @@ def create_system(
         memory_bank=memory_bank,
         session_manager=session_manager,
         calendar_tool=calendar_tool,
+        tracer=tracer,
+        metrics=metrics,
     )
     
     task_agent = TaskAgent(
@@ -82,6 +84,8 @@ def create_system(
     wellness_agent = WellnessAgent(
         memory_bank=memory_bank,
         wellness_tool=wellness_tool,
+        tracer=tracer,
+        metrics=metrics,
     )
     
     # Initialize coordinator

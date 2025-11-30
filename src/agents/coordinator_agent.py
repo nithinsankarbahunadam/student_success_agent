@@ -8,6 +8,7 @@ specialized agent (Planner, Task, or Wellness). All LLM calls go through ADK.
 from typing import Optional, Dict, Any
 import logging
 import json
+import time
 from datetime import datetime
 
 from ..adk_client import get_adk_client
@@ -138,7 +139,15 @@ class CoordinatorAgent:
             self.metrics.increment_counter("missions_total")
             self.metrics.increment_counter(f"missions_{mission}")
         
-        logger.info(f"CoordinatorAgent running mission: {mission} for student: {student_id}")
+        mission_start_time = time.time()
+        
+        logger.info(
+            "Mission started",
+            student_id=student_id,
+            mission=mission,
+            session_id=session_id,
+            trace_id=trace_id,
+        )
         
         try:
             # Route to appropriate agent based on mission type
@@ -157,17 +166,38 @@ class CoordinatorAgent:
                 result = await self._route_with_llm(mission, payload, session_id, trace_id)
             
             # Complete trace
+            mission_duration_ms = (time.time() - mission_start_time) * 1000
             if self.tracer and trace_id:
                 self.tracer.complete_mission(trace_id, success=True)
             
             # Record success metrics
             if self.metrics:
                 self.metrics.increment_counter("missions_success")
+                self.metrics.record_timing(f"mission_latency_{mission}", mission_duration_ms)
+                self.metrics.record_timing("mission_latency_all", mission_duration_ms)
+            
+            logger.info(
+                "Mission completed successfully",
+                student_id=student_id,
+                mission=mission,
+                duration_ms=round(mission_duration_ms, 2),
+                trace_id=trace_id,
+            )
             
             return result
         
         except Exception as e:
-            logger.error(f"Error in mission {mission}: {e}", exc_info=True)
+            mission_duration_ms = (time.time() - mission_start_time) * 1000
+            
+            logger.error(
+                "Mission failed",
+                student_id=student_id,
+                mission=mission,
+                error=str(e),
+                duration_ms=round(mission_duration_ms, 2),
+                trace_id=trace_id,
+                exc_info=True,
+            )
             
             # Complete trace with error
             if self.tracer and trace_id:
@@ -176,6 +206,8 @@ class CoordinatorAgent:
             # Record error metrics
             if self.metrics:
                 self.metrics.increment_counter("missions_errors")
+                self.metrics.increment_counter(f"missions_errors_{mission}")
+                self.metrics.record_timing(f"mission_latency_{mission}", mission_duration_ms)
             
             return {
                 "success": False,
@@ -213,6 +245,7 @@ class CoordinatorAgent:
             student_id=student_id,
             weekly_goals=goals,
             constraints=constraints,
+            trace_id=trace_id,
         )
         
         # Create tasks from plan
@@ -233,6 +266,7 @@ class CoordinatorAgent:
                 student_id=student_id,
                 plan=plan,
                 constraints=constraints,
+                trace_id=trace_id,
             )
         
         # Save week summary to memory
@@ -326,6 +360,7 @@ class CoordinatorAgent:
             student_id=student_id,
             plan=plan,
             constraints=constraints,
+            trace_id=trace_id,
         )
         
         return {
@@ -385,6 +420,7 @@ class CoordinatorAgent:
             student_id=student_id,
             plan=plan,
             constraints=constraints,
+            trace_id=trace_id,
         )
         
         return {

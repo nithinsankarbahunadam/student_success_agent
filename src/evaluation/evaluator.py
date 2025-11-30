@@ -65,26 +65,67 @@ class Evaluator:
         Returns:
             EvaluationResult object
         """
-        logger.info(f"Evaluating scenario: {scenario.scenario_id}")
+        import time
+        start_time = time.time()
+        
+        logger.info(
+            "Evaluating scenario",
+            scenario_id=scenario.scenario_id,
+            scenario_name=scenario.name,
+            scenario_type=scenario.scenario_type,
+        )
         
         try:
             # Run the system with scenario input
+            system_start = time.time()
             result = await system_runner(scenario.input_data)
+            system_duration_ms = (time.time() - system_start) * 1000
+            
+            logger.debug(
+                "System execution completed",
+                scenario_id=scenario.scenario_id,
+                duration_ms=round(system_duration_ms, 2),
+            )
             
             # Evaluate using rule-based or LM-as-judge
+            eval_start = time.time()
             if self.use_lm_judge and self.llm_judge_agent:
                 evaluation = await self._evaluate_with_lm(scenario, result)
             else:
                 evaluation = self._evaluate_rule_based(scenario, result)
+            eval_duration_ms = (time.time() - eval_start) * 1000
             
             evaluation.scenario_id = scenario.scenario_id
             evaluation.scenario_name = scenario.name
             evaluation.success = evaluation.passed
             
+            total_duration_ms = (time.time() - start_time) * 1000
+            
+            logger.info(
+                "Scenario evaluation completed",
+                scenario_id=scenario.scenario_id,
+                scenario_name=scenario.name,
+                passed=evaluation.passed,
+                evaluation_method=evaluation.evaluation_method,
+                system_duration_ms=round(system_duration_ms, 2),
+                eval_duration_ms=round(eval_duration_ms, 2),
+                total_duration_ms=round(total_duration_ms, 2),
+                checks_passed=sum(1 for v in evaluation.checks.values() if v),
+                checks_total=len(evaluation.checks),
+            )
+            
             return evaluation
         
         except Exception as e:
-            logger.error(f"Error evaluating scenario {scenario.scenario_id}: {e}")
+            total_duration_ms = (time.time() - start_time) * 1000
+            logger.error(
+                "Error evaluating scenario",
+                scenario_id=scenario.scenario_id,
+                scenario_name=scenario.name,
+                error=str(e),
+                duration_ms=round(total_duration_ms, 2),
+                exc_info=True,
+            )
             return EvaluationResult(
                 scenario_id=scenario.scenario_id,
                 scenario_name=scenario.name,
@@ -288,6 +329,15 @@ class Evaluator:
         passed = 0
         failed = 0
         
+        import time
+        eval_start_time = time.time()
+        
+        logger.info(
+            "Starting batch evaluation",
+            scenarios_count=len(scenarios),
+            use_lm_judge=self.use_lm_judge,
+        )
+        
         print("\n" + "="*80)
         print("EVALUATION RESULTS")
         print("="*80)
@@ -313,6 +363,7 @@ class Evaluator:
                 failed += 1
         
         pass_rate = passed / len(scenarios) if scenarios else 0.0
+        total_duration_ms = (time.time() - eval_start_time) * 1000
         
         print("-"*80)
         print(f"Total: {len(scenarios)} | Passed: {passed} | Failed: {failed} | Pass Rate: {pass_rate:.1%}")
@@ -326,12 +377,26 @@ class Evaluator:
             "results": results,
         }
         
+        logger.info(
+            "Batch evaluation completed",
+            total=len(scenarios),
+            passed=passed,
+            failed=failed,
+            pass_rate=f"{pass_rate:.1%}",
+            duration_ms=round(total_duration_ms, 2),
+            duration_seconds=round(total_duration_ms / 1000, 2),
+        )
+        
         if output_path:
             output_file = Path(output_path)
             output_file.parent.mkdir(parents=True, exist_ok=True)
             with open(output_file, "w") as f:
                 json.dump(summary, f, indent=2)
-            logger.info(f"Evaluation results saved to {output_path}")
+            logger.info(
+                "Evaluation results saved",
+                output_path=output_path,
+                results_count=len(results),
+            )
         
         return summary
 

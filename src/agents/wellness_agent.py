@@ -15,6 +15,9 @@ from ..memory.memory_bank import MemoryBank
 from ..models import WeeklyPlan, Constraints, WellnessReviewResult
 from ..tools.wellness_tool import WellnessTool
 from ..observability.logger import get_logger
+from ..observability.tracer import Tracer
+from ..observability.metrics import Metrics
+import time
 
 logger = get_logger(__name__)
 
@@ -34,6 +37,8 @@ class WellnessAgent:
         self,
         memory_bank: Optional[MemoryBank] = None,
         wellness_tool: Optional[WellnessTool] = None,
+        tracer: Optional[Tracer] = None,
+        metrics: Optional[Metrics] = None,
     ):
         """
         Initialize the WellnessAgent.
@@ -41,9 +46,13 @@ class WellnessAgent:
         Args:
             memory_bank: MemoryBank instance for student profiles
             wellness_tool: WellnessTool instance for workload analysis
+            tracer: Optional Tracer for observability
+            metrics: Optional Metrics for observability
         """
         self.memory_bank = memory_bank
         self.wellness_tool = wellness_tool or WellnessTool()
+        self.tracer = tracer
+        self.metrics = metrics
         
         # Initialize ADK agent
         adk_client = get_adk_client()
@@ -56,6 +65,7 @@ class WellnessAgent:
         student_id: str,
         plan: WeeklyPlan,
         constraints: Constraints,
+        trace_id: Optional[str] = None,
     ) -> WellnessReviewResult:
         """
         Review plan and provide wellness analysis using ADK.
@@ -64,11 +74,31 @@ class WellnessAgent:
             student_id: Student identifier
             plan: Weekly study plan
             constraints: Student constraints
+            trace_id: Optional trace identifier for observability
             
         Returns:
             WellnessReviewResult with analysis and recommendations
         """
-        logger.info(f"WellnessAgent reviewing plan for student: {student_id}")
+        start_time = time.time()
+        logger.info(
+            "Wellness review started",
+            student_id=student_id,
+            total_hours=plan.total_hours,
+            tasks_count=len(plan.tasks),
+            trace_id=trace_id,
+        )
+        
+        # Record agent call in trace
+        if self.tracer and trace_id:
+            self.tracer.record_agent_call(
+                trace_id,
+                "WellnessAgent",
+                input_data={
+                    "student_id": student_id,
+                    "total_hours": plan.total_hours,
+                    "tasks_count": len(plan.tasks),
+                },
+            )
         
         # Calculate workload metrics using tool
         total_hours = plan.total_hours
@@ -82,6 +112,15 @@ class WellnessAgent:
             num_tasks=num_tasks,
         )
         
+        logger.debug(
+            "Workload metrics calculated",
+            student_id=student_id,
+            workload_score=workload_metrics.get("workload_score"),
+            risk_level=workload_metrics.get("risk_level"),
+            is_overloaded=workload_metrics.get("is_overloaded"),
+            trace_id=trace_id,
+        )
+        
         # Build prompt for ADK agent
         prompt = self._build_wellness_prompt(
             student_id=student_id,
@@ -91,13 +130,36 @@ class WellnessAgent:
         )
         
         # Call ADK agent for detailed analysis
+        llm_start = time.time()
         try:
             response = await self.llm_agent.generate_content_async(prompt)
+            llm_duration_ms = (time.time() - llm_start) * 1000
             wellness_analysis = self._parse_llm_response(response.text, workload_metrics)
+            
+            logger.info(
+                "LLM wellness analysis completed",
+                student_id=student_id,
+                duration_ms=round(llm_duration_ms, 2),
+                trace_id=trace_id,
+            )
+            
+            if self.metrics:
+                self.metrics.record_agent_latency("WellnessAgent", llm_duration_ms)
         except Exception as e:
-            logger.error(f"Error calling ADK agent: {e}")
+            llm_duration_ms = (time.time() - llm_start) * 1000
+            logger.error(
+                "Error calling ADK agent",
+                student_id=student_id,
+                error=str(e),
+                duration_ms=round(llm_duration_ms, 2),
+                trace_id=trace_id,
+                exc_info=True,
+            )
             # Fallback to tool-based analysis
             wellness_analysis = self._create_fallback_analysis(plan, constraints, workload_metrics)
+            
+            if self.metrics:
+                self.metrics.increment_counter("wellness_agent_errors")
         
         # Get recommendations from tool
         recommendations = self.wellness_tool.recommend_adjustments(
@@ -122,7 +184,35 @@ class WellnessAgent:
             explanation=wellness_analysis.get("explanation", ""),
         )
         
-        logger.info(f"Wellness review complete: overloaded={result.is_overloaded}, risk={result.risk_level}")
+        total_duration_ms = (time.time() - start_time) * 1000
+        
+        logger.info(
+            "Wellness review complete",
+            student_id=student_id,
+            is_overloaded=result.is_overloaded,
+            risk_level=result.risk_level,
+            recommendations_count=len(result.recommendations),
+            duration_ms=round(total_duration_ms, 2),
+            trace_id=trace_id,
+        )
+        
+        # Record metrics
+        if self.metrics:
+            self.metrics.record_agent_latency("WellnessAgent.review_and_adjust_plan", total_duration_ms)
+            if result.is_overloaded:
+                self.metrics.increment_counter("plan_overloads_detected")
+        
+        # Record agent call output in trace
+        if self.tracer and trace_id:
+            self.tracer.record_agent_call(
+                trace_id,
+                "WellnessAgent",
+                output_data={
+                    "is_overloaded": result.is_overloaded,
+                    "risk_level": result.risk_level,
+                    "recommendations_count": len(result.recommendations),
+                },
+            )
         
         return result
     

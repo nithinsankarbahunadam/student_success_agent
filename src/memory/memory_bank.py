@@ -8,10 +8,11 @@ and weekly summaries using JSON-based storage.
 from typing import Dict, Any, Optional, List
 from pathlib import Path
 import json
-import logging
 from datetime import datetime
 
-logger = logging.getLogger(__name__)
+from ..observability.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class MemoryBank:
@@ -56,7 +57,13 @@ class MemoryBank:
             with open(profile_path, "r") as f:
                 return json.load(f)
         except Exception as e:
-            logger.error(f"Error loading student profile: {e}")
+            logger.error(
+                "Error loading student profile",
+                student_id=student_id,
+                error=str(e),
+                profile_path=str(profile_path),
+                exc_info=True,
+            )
             return None
     
     def save_student_profile(self, student_id: str, profile: Dict[str, Any]) -> bool:
@@ -76,10 +83,20 @@ class MemoryBank:
             profile["updated_at"] = datetime.now().isoformat()
             with open(profile_path, "w") as f:
                 json.dump(profile, f, indent=2)
-            logger.info(f"Student profile saved: {student_id}")
+            logger.info(
+                "Student profile saved",
+                student_id=student_id,
+                profile_path=str(profile_path),
+            )
             return True
         except Exception as e:
-            logger.error(f"Error saving student profile: {e}")
+            logger.error(
+                "Error saving student profile",
+                student_id=student_id,
+                error=str(e),
+                profile_path=str(profile_path),
+                exc_info=True,
+            )
             return False
     
     def add_weekly_summary(
@@ -108,7 +125,13 @@ class MemoryBank:
                 with open(history_path, "r") as f:
                     history = json.load(f)
             except Exception as e:
-                logger.error(f"Error loading history: {e}")
+                logger.error(
+                    "Error loading history",
+                    student_id=student_id,
+                    error=str(e),
+                    history_path=str(history_path),
+                    exc_info=True,
+                )
         
         # Add new summary
         summary_entry = {
@@ -124,10 +147,22 @@ class MemoryBank:
         try:
             with open(history_path, "w") as f:
                 json.dump(history, f, indent=2)
-            logger.info(f"Weekly summary added for {student_id}, week {week_start}")
+            logger.info(
+                "Weekly summary added",
+                student_id=student_id,
+                week_start=week_start,
+                history_path=str(history_path),
+            )
             return True
         except Exception as e:
-            logger.error(f"Error saving weekly summary: {e}")
+            logger.error(
+                "Error saving weekly summary",
+                student_id=student_id,
+                week_start=week_start,
+                error=str(e),
+                history_path=str(history_path),
+                exc_info=True,
+            )
             return False
     
     def get_weekly_summaries(
@@ -156,7 +191,14 @@ class MemoryBank:
             summaries = history.get("summaries", [])
             return summaries[-limit:]
         except Exception as e:
-            logger.error(f"Error loading weekly summaries: {e}")
+            logger.error(
+                "Error loading weekly summaries",
+                student_id=student_id,
+                limit=limit,
+                error=str(e),
+                history_path=str(history_path),
+                exc_info=True,
+            )
             return []
     
     def update_student_preferences(

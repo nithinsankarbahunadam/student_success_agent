@@ -8,7 +8,7 @@ Tracks metrics such as:
 - tool_error_rate
 """
 
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from datetime import datetime, timedelta
 from collections import defaultdict
 import logging
