@@ -1,0 +1,27 @@
+# Core dependencies
+google-genai[agent-builder]>=0.2.0
+python-dotenv>=1.0.0
+
+# API and CLI
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.5.0
+click>=8.1.7
+
+# Data and storage
+pydantic-settings>=2.1.0
+
+# Observability
+structlog>=23.2.0
+
+# Development and testing
+pytest>=7.4.3
+pytest-asyncio>=0.21.1
+black>=23.11.0
+flake8>=6.1.0
+mypy>=1.7.0
+
+# Notebook support
+jupyter>=1.0.0
+notebook>=7.0.6
+

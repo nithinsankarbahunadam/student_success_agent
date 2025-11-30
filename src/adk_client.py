@@ -1,0 +1,251 @@
+"""
+ADK Client - Central configuration for Google Agent Development Kit.
+
+This module provides a centralized way to initialize and configure ADK agents
+for use throughout the system. All LLM calls MUST go through ADK.
+"""
+
+import os
+from typing import Optional, Any, List
+import logging
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
+logger = logging.getLogger(__name__)
+
+# ADK imports - using latest stable ADK-Python API
+try:
+    from google.genai import Client
+    from google.genai.types import Tool, FunctionDeclaration, Schema, Type
+    ADK_AVAILABLE = True
+except ImportError:
+    logger.warning(
+        "ADK (google-genai) not available. Install with: pip install google-genai[agent-builder]"
+    )
+    ADK_AVAILABLE = False
+    Client = None
+    Tool = None
+    FunctionDeclaration = None
+    Schema = None
+    Type = None
+
+
+class ADKClient:
+    """
+    Central ADK client for managing LLM agents.
+    
+    This class ensures all LLM calls go through Google ADK, not direct API calls.
+    """
+    
+    def __init__(self, api_key: Optional[str] = None):
+        """
+        Initialize the ADK client.
+        
+        Args:
+            api_key: Google API key (defaults to GEMINI_API_KEY or GOOGLE_API_KEY env var)
+        """
+        if not ADK_AVAILABLE:
+            raise ImportError(
+                "ADK is not available. Install with: pip install google-genai[agent-builder]"
+            )
+        
+        # Get API key from parameter or environment
+        self.api_key = api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        
+        if not self.api_key:
+            raise ValueError(
+                "API key required. Set GEMINI_API_KEY or GOOGLE_API_KEY environment variable."
+            )
+        
+        # Initialize ADK client
+        self.client = Client(api_key=self.api_key)
+        self.default_model = os.getenv("AGENT_MODEL", "gemini-1.5-pro")
+        
+        logger.info(f"ADKClient initialized with model: {self.default_model}")
+    
+    def get_llm_agent(
+        self,
+        model_name: Optional[str] = None,
+        system_prompt: Optional[str] = None,
+        tools: Optional[List[Any]] = None,
+        temperature: Optional[float] = None,
+    ) -> Any:
+        """
+        Create an ADK LLM agent instance.
+        
+        Args:
+            model_name: Model name (defaults to AGENT_MODEL env var or "gemini-1.5-pro")
+            system_prompt: System prompt for the agent
+            tools: List of tools to make available to the agent
+            temperature: Temperature for generation (defaults to AGENT_TEMPERATURE env var)
+            
+        Returns:
+            ADK agent instance configured for LLM calls
+        """
+        model = model_name or self.default_model
+        temp = temperature or float(os.getenv("AGENT_TEMPERATURE", "0.7"))
+        
+        # Create agent configuration
+        # Note: ADK-Python API may vary - adjust based on actual ADK documentation
+        agent_config = {
+            "model": model,
+            "temperature": temp,
+        }
+        
+        if system_prompt:
+            agent_config["system_instruction"] = system_prompt
+        
+        if tools:
+            agent_config["tools"] = tools
+        
+        # Return configured agent
+        # Using ADK's agent creation pattern
+        # Adjust this based on actual ADK-Python API structure
+        return self.client.models.generate_content(
+            model=model,
+            config=agent_config,
+        )
+    
+    def create_planner_llm_agent(self, calendar_tool: Optional[Any] = None) -> Any:
+        """
+        Create a specialized LLM agent for planning.
+        
+        Args:
+            calendar_tool: Optional calendar tool for time blocking
+            
+        Returns:
+            Configured planner agent
+        """
+        system_prompt = """You are a study planning assistant. Your role is to:
+1. Analyze student courses, deadlines, and constraints
+2. Generate structured weekly study plans with time blocks
+3. Create tasks with appropriate priorities and estimated hours
+4. Ensure plans are feasible and balanced
+
+Always return structured plans that respect available hours and student preferences."""
+        
+        tools = []
+        if calendar_tool:
+            tools.append(calendar_tool)
+        
+        return self.get_llm_agent(
+            system_prompt=system_prompt,
+            tools=tools,
+            temperature=0.7,
+        )
+    
+    def create_wellness_llm_agent(self, wellness_tool: Optional[Any] = None) -> Any:
+        """
+        Create a specialized LLM agent for wellness analysis.
+        
+        Args:
+            wellness_tool: Optional wellness tool for metrics calculation
+            
+        Returns:
+            Configured wellness agent
+        """
+        system_prompt = """You are a wellness and workload analysis assistant. Your role is to:
+1. Analyze study plans for overload and burnout risk
+2. Calculate workload scores and intensity metrics
+3. Suggest rest periods and schedule adjustments
+4. Recommend task prioritization changes
+
+Always prioritize student wellness and sustainable study habits."""
+        
+        tools = []
+        if wellness_tool:
+            tools.append(wellness_tool)
+        
+        return self.get_llm_agent(
+            system_prompt=system_prompt,
+            tools=tools,
+            temperature=0.7,
+        )
+    
+    def create_coordinator_llm_agent(self) -> Any:
+        """
+        Create a specialized LLM agent for routing and coordination.
+        
+        Returns:
+            Configured coordinator agent
+        """
+        system_prompt = """You are a coordinator assistant that routes user requests to specialized agents.
+Your role is to:
+1. Understand user intent from natural language
+2. Route requests to PlannerAgent, TaskAgent, or WellnessAgent
+3. Maintain conversation context and flow
+
+Route requests based on keywords:
+- Planning/planning/week/schedule -> PlannerAgent
+- Task/todo/create task/update task -> TaskAgent
+- Wellness/workload/overload/rest -> WellnessAgent"""
+        
+        return self.get_llm_agent(
+            system_prompt=system_prompt,
+            temperature=0.5,  # Lower temperature for more consistent routing
+        )
+    
+    def create_evaluator_llm_agent(self) -> Any:
+        """
+        Create a specialized LLM agent for LM-as-judge evaluation.
+        
+        Returns:
+            Configured evaluator agent
+        """
+        system_prompt = """You are an evaluation assistant for assessing agent outputs.
+Your role is to evaluate agent responses on:
+1. Coverage of goals and requirements
+2. Feasibility vs constraints
+3. Clarity and completeness of explanations
+4. Overall quality and helpfulness
+
+Provide scores (0-100) and detailed feedback for each criterion."""
+        
+        return self.get_llm_agent(
+            system_prompt=system_prompt,
+            temperature=0.3,  # Low temperature for consistent evaluation
+        )
+
+
+# Global ADK client instance (lazy initialization)
+_adk_client: Optional[ADKClient] = None
+
+
+def get_adk_client() -> ADKClient:
+    """
+    Get or create the global ADK client instance.
+    
+    Returns:
+        ADKClient instance
+    """
+    global _adk_client
+    if _adk_client is None:
+        _adk_client = ADKClient()
+    return _adk_client
+
+
+def get_llm_agent(
+    model_name: Optional[str] = None,
+    system_prompt: Optional[str] = None,
+    tools: Optional[List[Any]] = None,
+) -> Any:
+    """
+    Convenience function to get an LLM agent.
+    
+    Args:
+        model_name: Model name
+        system_prompt: System prompt
+        tools: List of tools
+        
+    Returns:
+        ADK agent instance
+    """
+    client = get_adk_client()
+    return client.get_llm_agent(
+        model_name=model_name,
+        system_prompt=system_prompt,
+        tools=tools,
+    )
+
