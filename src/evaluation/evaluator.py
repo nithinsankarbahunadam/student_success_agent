@@ -390,60 +390,6 @@ async def create_system_runner(coordinator):
     return system_runner
 
 
-async def create_system_runner(coordinator):
-    """
-    Create a system runner function for evaluation.
-    
-    Args:
-        coordinator: CoordinatorAgent instance
-        
-    Returns:
-        Async function that runs the system with input data
-    """
-    async def system_runner(input_data: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Run the system with scenario input data.
-        
-        Args:
-            input_data: Scenario input data
-            
-        Returns:
-            System result dictionary
-        """
-        student_id = input_data.get("student_id", "eval_student")
-        
-        # Build goals and constraints
-        from ..models import WeeklyGoals, Constraints
-        
-        goals = WeeklyGoals(
-            courses=input_data.get("courses", []),
-            deadlines=input_data.get("deadlines", []),
-        )
-        
-        constraints = Constraints(
-            available_hours_per_week=input_data.get("available_hours_per_week", 40),
-            max_hours_per_day=input_data.get("max_hours_per_day"),
-            rest_days=input_data.get("rest_days"),
-        )
-        
-        payload = {
-            "goals": goals.dict(),
-            "constraints": constraints.dict(),
-            "term": "eval",
-            "week_number": 1,
-        }
-        
-        result = await coordinator.run_mission(
-            student_id=student_id,
-            mission="plan_week",
-            payload=payload,
-        )
-        
-        return result
-    
-    return system_runner
-
-
 if __name__ == "__main__":
     """
     Run evaluation when executed directly.

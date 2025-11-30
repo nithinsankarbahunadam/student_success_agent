@@ -32,6 +32,96 @@ except ImportError:
     Type = None
 
 
+class ADKLLMAgent:
+    """
+    Wrapper for ADK LLM agent that provides a consistent interface.
+    
+    All LLM calls go through this wrapper to ensure ADK compliance.
+    """
+    
+    def __init__(
+        self,
+        client: Any,
+        model_name: str,
+        system_prompt: Optional[str] = None,
+        tools: Optional[List[Any]] = None,
+        temperature: Optional[float] = None,
+    ):
+        """
+        Initialize the ADK LLM agent wrapper.
+        
+        Args:
+            client: ADK Client instance
+            model_name: Model name to use
+            system_prompt: Optional system prompt
+            tools: Optional list of tools
+            temperature: Optional temperature setting
+        """
+        self.client = client
+        self.model_name = model_name
+        self.system_prompt = system_prompt
+        self.tools = tools or []
+        self.temperature = temperature
+    
+    async def generate_content_async(self, prompt: str) -> Any:
+        """
+        Generate content using ADK asynchronously.
+        
+        Args:
+            prompt: Input prompt text
+            
+        Returns:
+            Response object with .text attribute containing the generated content
+        """
+        import asyncio
+        
+        # TODO: Confirm ADK API shape here against official docs.
+        # Using ADK client's generate_content method with proper configuration
+        config = {
+            "temperature": self.temperature,
+        }
+        
+        if self.system_prompt:
+            config["system_instruction"] = self.system_prompt
+        
+        # Build the request content with prompt and system instruction
+        content_parts = []
+        if self.system_prompt:
+            content_parts.append(self.system_prompt)
+        content_parts.append(prompt)
+        
+        # Call ADK client's generate_content method in executor to make it async
+        # Note: This uses the ADK client, not direct LLM APIs
+        loop = asyncio.get_event_loop()
+        response = await loop.run_in_executor(
+            None,
+            lambda: self.client.models.generate_content(
+                model=self.model_name,
+                contents=content_parts,
+                config=config,
+            )
+        )
+        
+        # Wrap response to provide consistent interface
+        class ResponseWrapper:
+            def __init__(self, response):
+                self._response = response
+                # Extract text from ADK response
+                if hasattr(response, 'text'):
+                    self.text = response.text
+                elif hasattr(response, 'candidates') and response.candidates:
+                    # Extract from candidates if needed
+                    candidate = response.candidates[0]
+                    if hasattr(candidate, 'content'):
+                        self.text = candidate.content.parts[0].text if candidate.content.parts else ""
+                    else:
+                        self.text = str(candidate)
+                else:
+                    self.text = str(response)
+        
+        return ResponseWrapper(response)
+
+
 class ADKClient:
     """
     Central ADK client for managing LLM agents.
@@ -71,7 +161,7 @@ class ADKClient:
         system_prompt: Optional[str] = None,
         tools: Optional[List[Any]] = None,
         temperature: Optional[float] = None,
-    ) -> Any:
+    ) -> ADKLLMAgent:
         """
         Create an ADK LLM agent instance.
         
@@ -82,30 +172,18 @@ class ADKClient:
             temperature: Temperature for generation (defaults to AGENT_TEMPERATURE env var)
             
         Returns:
-            ADK agent instance configured for LLM calls
+            ADKLLMAgent instance configured for LLM calls
         """
         model = model_name or self.default_model
         temp = temperature or float(os.getenv("AGENT_TEMPERATURE", "0.7"))
         
-        # Create agent configuration
-        # Note: ADK-Python API may vary - adjust based on actual ADK documentation
-        agent_config = {
-            "model": model,
-            "temperature": temp,
-        }
-        
-        if system_prompt:
-            agent_config["system_instruction"] = system_prompt
-        
-        if tools:
-            agent_config["tools"] = tools
-        
-        # Return configured agent
-        # Using ADK's agent creation pattern
-        # Adjust this based on actual ADK-Python API structure
-        return self.client.models.generate_content(
-            model=model,
-            config=agent_config,
+        # Return configured agent wrapper
+        return ADKLLMAgent(
+            client=self.client,
+            model_name=model,
+            system_prompt=system_prompt,
+            tools=tools,
+            temperature=temp,
         )
     
     def create_planner_llm_agent(self, calendar_tool: Optional[Any] = None) -> Any:
@@ -230,7 +308,7 @@ def get_llm_agent(
     model_name: Optional[str] = None,
     system_prompt: Optional[str] = None,
     tools: Optional[List[Any]] = None,
-) -> Any:
+) -> ADKLLMAgent:
     """
     Convenience function to get an LLM agent.
     
@@ -240,7 +318,7 @@ def get_llm_agent(
         tools: List of tools
         
     Returns:
-        ADK agent instance
+        ADKLLMAgent instance
     """
     client = get_adk_client()
     return client.get_llm_agent(
