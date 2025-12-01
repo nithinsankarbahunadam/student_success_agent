@@ -1,0 +1,38 @@
+{
+  "task_1764491809445": {
+    "task_id": "task_1764491809445",
+    "description": "Research and outline for Data Mining Assignment (initial phase)",
+    "course": "Data Mining",
+    "due_date": "2025-05-11",
+    "priority": "high",
+    "estimated_hours": 2.0,
+    "status": "pending",
+    "session_id": null,
+    "created_at": "2025-11-30T02:36:49.445514",
+    "updated_at": "2025-11-30T02:36:49.445519"
+  },
+  "task_1764491809446": {
+    "task_id": "task_1764491809446",
+    "description": "Machine Learning: Review weekly concepts and practice problems",
+    "course": "Machine Learning",
+    "due_date": null,
+    "priority": "medium",
+    "estimated_hours": 4.0,
+    "status": "pending",
+    "session_id": null,
+    "created_at": "2025-11-30T02:36:49.446688",
+    "updated_at": "2025-11-30T02:36:49.446693"
+  },
+  "task_1764491809447": {
+    "task_id": "task_1764491809447",
+    "description": "Cloud Computing: Review weekly concepts and practice problems",
+    "course": "Cloud Computing",
+    "due_date": null,
+    "priority": "medium",
+    "estimated_hours": 4.0,
+    "status": "pending",
+    "session_id": null,
+    "created_at": "2025-11-30T02:36:49.447289",
+    "updated_at": "2025-11-30T02:36:49.447292"
+  }
+}

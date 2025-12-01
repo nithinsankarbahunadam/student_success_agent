@@ -1,0 +1,42 @@
+[
+  {
+    "block_id": "block_1764491809440",
+    "start_time": "2025-11-30T09:00:00",
+    "end_time": "2025-11-30T11:00:00",
+    "activity": "Research and outline for Data Mining Assignment (initial phase)",
+    "course": "Data Mining",
+    "task_id": "task_1764491809440_0",
+    "session_id": null,
+    "created_at": "2025-11-30T02:36:49.440910"
+  },
+  {
+    "block_id": "block_1764491809442",
+    "start_time": "2025-11-30T12:00:00",
+    "end_time": "2025-11-30T16:00:00",
+    "activity": "Data Mining: Review weekly concepts and practice problems",
+    "course": "Data Mining",
+    "task_id": "task_1764491809440_1",
+    "session_id": null,
+    "created_at": "2025-11-30T02:36:49.442197"
+  },
+  {
+    "block_id": "block_1764491809442",
+    "start_time": "2025-11-30T17:00:00",
+    "end_time": "2025-11-30T21:00:00",
+    "activity": "Machine Learning: Review weekly concepts and practice problems",
+    "course": "Machine Learning",
+    "task_id": "task_1764491809440_2",
+    "session_id": null,
+    "created_at": "2025-11-30T02:36:49.442785"
+  },
+  {
+    "block_id": "block_1764491809444",
+    "start_time": "2025-12-01T09:00:00",
+    "end_time": "2025-12-01T13:00:00",
+    "activity": "Cloud Computing: Review weekly concepts and practice problems",
+    "course": "Cloud Computing",
+    "task_id": "task_1764491809440_3",
+    "session_id": null,
+    "created_at": "2025-11-30T02:36:49.444153"
+  }
+]
