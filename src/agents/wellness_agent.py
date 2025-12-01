@@ -8,6 +8,7 @@ All LLM calls go through ADK.
 
 from typing import Optional, Dict, Any, List
 import json
+from pydantic import ValidationError
 
 from ..adk_client import get_adk_client
 from ..memory.memory_bank import MemoryBank
@@ -171,17 +172,48 @@ class WellnessAgent:
             weekly_plan=plan.dict() if hasattr(plan, "dict") else plan,
         )
         
-        # Build result
-        result = WellnessReviewResult(
-            workload_score=workload_metrics["workload_score"],
-            intensity_score=workload_metrics["intensity_score"],
-            is_overloaded=workload_metrics["is_overloaded"],
-            risk_level=workload_metrics["risk_level"],
-            recommendations=wellness_analysis.get("recommendations", []) + [r.get("description", "") for r in recommendations],
-            suggested_breaks=suggested_breaks,
-            adjusted_plan=wellness_analysis.get("adjusted_plan"),
-            explanation=wellness_analysis.get("explanation", ""),
-        )
+        # Build result with strict schema but graceful fallback
+        try:
+            result = WellnessReviewResult(
+                workload_score=workload_metrics["workload_score"],
+                intensity_score=workload_metrics["intensity_score"],
+                is_overloaded=workload_metrics["is_overloaded"],
+                risk_level=workload_metrics["risk_level"],
+                recommendations=wellness_analysis.get("recommendations", []) + [
+                    r.get("description", "") for r in recommendations
+                ],
+                suggested_breaks=suggested_breaks,
+                adjusted_plan=wellness_analysis.get("adjusted_plan"),
+                explanation=wellness_analysis.get("explanation", ""),
+            )
+        except ValidationError as e:
+            # If the LLM-adjusted plan doesn't match the schema,
+            # log and fall back to `adjusted_plan=None` so the mission
+            # still returns a wellness summary instead of failing.
+            logger.error(
+                "Failed to validate WellnessReviewResult, using fallback adjusted_plan=None",
+                student_id=student_id,
+                error=str(e),
+                exc_info=True,
+            )
+
+            result = WellnessReviewResult(
+                workload_score=workload_metrics["workload_score"],
+                intensity_score=workload_metrics["intensity_score"],
+                is_overloaded=workload_metrics["is_overloaded"],
+                risk_level=workload_metrics["risk_level"],
+                recommendations=wellness_analysis.get("recommendations", []) + [
+                    r.get("description", "") for r in recommendations
+                ],
+                suggested_breaks=suggested_breaks,
+                adjusted_plan=None,
+                explanation=(
+                    wellness_analysis.get("explanation", "")
+                    + "\n\n[Note: In this run, the LLM's adjusted plan did not "
+                      "match the strict schema, so the original plan was kept "
+                      "and only the wellness insights were applied.]"
+                ),
+            )
         
         total_duration_ms = (time.time() - start_time) * 1000
         
